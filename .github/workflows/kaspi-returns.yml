@@ -1,0 +1,56 @@
+name: Возвраты Kaspi
+
+on:
+  schedule:
+    # Время в UTC. Алматы = UTC+5.
+    - cron: "7 3-15/2 * * *"   # обновление: каждые 2 часа с 08:07 до 20:07 по Алматы
+    - cron: "53 3 * * *"       # сводка: каждый день в 08:53 по Алматы
+  workflow_dispatch:           # ручной запуск: Actions → Возвраты Kaspi → Run workflow
+    inputs:
+      mode:
+        description: "Что сделать"
+        type: choice
+        options: [update, check, summary]
+        default: update
+
+concurrency:
+  group: kaspi-returns
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120          # первая загрузка истории за год может идти долго
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Запуск
+        env:
+          KASPI_TOKEN_BRAUN: ${{ secrets.KASPI_TOKEN_BRAUN }}
+          KASPI_TOKEN_TEFAL: ${{ secrets.KASPI_TOKEN_TEFAL }}
+          KASPI_TOKEN_GIPER: ${{ secrets.KASPI_TOKEN_GIPER }}
+          KASPI_TOKEN_MOULINEX: ${{ secrets.KASPI_TOKEN_MOULINEX }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" = "53 3 * * *" ]; then
+            MODE=summary
+          else
+            MODE=update
+          fi
+          echo "Режим: $MODE"
+          python kaspi_returns.py "$MODE"
