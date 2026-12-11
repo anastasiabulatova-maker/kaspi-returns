@@ -38,6 +38,12 @@ create table if not exists kaspi_sync_state (
 alter table kaspi_returns enable row level security;
 alter table kaspi_sync_state enable row level security;
 
+-- Доступ для скрипта (секретный ключ = роль service_role). Нужно, если при создании
+-- проекта не стояла галочка «Grant API access to new tables automatically».
+grant usage on schema public to service_role;
+grant select, insert, update, delete on kaspi_returns, kaspi_sync_state to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- Удобный вид для просмотра (Table Editor / Metabase)
 drop view if exists kaspi_returns_view;
 create view kaspi_returns_view
@@ -54,3 +60,5 @@ select shop        as "Магазин",
        (status_changed at time zone interval '+05:00') as "Статус изменён"
 from kaspi_returns
 order by first_seen desc;
+
+grant select on kaspi_returns_view to service_role;
