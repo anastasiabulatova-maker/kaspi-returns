@@ -252,7 +252,10 @@ def collect_shop(session, shop, days):
 
 class Supabase:
     def __init__(self, url, key):
-        self.base = url.rstrip("/") + "/rest/v1"
+        url = url.strip().rstrip("/")
+        if url.endswith("/rest/v1"):  # вставили адрес Data API целиком — тоже подходит
+            url = url[: -len("/rest/v1")]
+        self.base = url + "/rest/v1"
         self.s = requests.Session()
         self.s.headers.update({"apikey": key, "Content-Type": "application/json"})
         if key.startswith("eyJ"):  # старый формат ключа (JWT) — нужен и в Authorization
